@@ -643,6 +643,45 @@
       var currentInput = document.getElementById('pickupLocation').value.trim();
       if (currentInput && currentInput.indexOf("http") !== 0 && currentInput.length >= 2) searchPlaceAndPin(true);
     }
+    var routeLayer = null;
+
+function drawRoadRoute(pickupLat, pickupLng, dropLat, dropLng) {
+  if (!leafletMap) return;
+  if (isNaN(pickupLat) || isNaN(pickupLng) || isNaN(dropLat) || isNaN(dropLng)) return;
+
+  if (routeLayer) {
+    leafletMap.removeLayer(routeLayer);
+    routeLayer = null;
+  }
+
+  var url = 'https://router.project-osrm.org/route/v1/driving/' +
+    pickupLng + ',' + pickupLat + ';' + dropLng + ',' + dropLat +
+    '?overview=full&geometries=geojson';
+
+  fetch(url)
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (data.code === 'Ok' && data.routes && data.routes[0]) {
+        var route = data.routes[0];
+        routeLayer = L.geoJSON(route.geometry, {
+          style: { color: '#16a34a', weight: 5, opacity: 0.9 }
+        }).addTo(leafletMap);
+
+        var km = (route.distance / 1000).toFixed(1);
+        var mins = Math.round(route.duration / 60);
+        var infoEl = document.getElementById('routeSummary');
+        if (infoEl) infoEl.textContent = 'மதிப்பிடப்பட்ட தூரம்: ' + km + ' km | நேரம்: ~' + mins + ' நிமிடம்';
+
+        leafletMap.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+      }
+    })
+    .catch(function() {
+      routeLayer = L.polyline([[pickupLat, pickupLng], [dropLat, dropLng]], {
+        color: '#2563eb', weight: 4, dashArray: '8, 8'
+      }).addTo(leafletMap);
+      leafletMap.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+    });
+}
 
     function movePinTo(lat, lng, placeLabel, zoomLevel, autoCommitLink) {
       tempPinLat = Number(parseFloat(lat).toFixed(6));
