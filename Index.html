@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>👑 JAS Royal Mobility 👑 - Premium Travel &amp; Transport</title>
+  <!-- Interactive Map (Leaflet) for Auto Pin-Drop -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-dark: #14532d;
+      --surface: #ffffff;
+      --surface-soft: #f0fdf4;
+      --ink: #052e16;
+      --muted: #166534;
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --accent-bright: #22c55e;
+      --border: #86efac;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #14532d 0%, #166534 48%, #dcfce7 100%);
+      margin: 0;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--surface);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 14px 38px rgba(5, 46, 22, 0.35);
+      width: 100%;
+      max-width: 456px;
+      box-sizing: border-box;
+      border-top: 6px solid var(--accent-bright);
+      border-bottom: 4px solid var(--bg-dark);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #14532d 0%, #16a34a 100%);
+      padding: 16px 12px;
+      border-radius: 14px;
+      border: 1px solid #86efac;
+    }
+    .header h2 {
+      color: #ffffff;
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .header p {
+      color: #dcfce7;
+      font-size: 11px;
+      margin: 6px 0 0 0;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .header-phones {
+      font-size: 12.5px;
+      color: #f0fdf4;
+      margin-top: 7px;
+      font-weight: 700;
+    }
+
+    .rate-trigger-row { text-align: center; margin-bottom: 12px; }
+    .btn-rate-card {
+      background: linear-gradient(135deg, #15803d, #16a34a);
+      color: #ffffff;
+      border: 1px solid #86efac;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      width: 100%;
+      letter-spacing: 0.2px;
+    }
+    .btn-rate-card:hover { background: #14532d; }
+
+    label {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--ink);
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      box-sizing: border-box;
+      font-size: 13px;
+      background: var(--surface-soft);
+      color: var(--ink);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #15803d;
+      background: #ffffff;
+    }
+
+    .trip-hint {
+      font-size: 11px;
+      color: #14532d;
+      background: #f0fdf4;
+      border-left: 4px solid var(--accent-bright);
+      border: 1px solid #86efac;
+      border-left-width: 4px;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .loc-btn-group { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-gps {
+      flex: 1;
+      background: #14532d;
+      color: #ffffff;
+      border: none;
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-gps.active-mode {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px #14532d inset;
+    }
+    .btn-get-loc {
+      flex: 1;
+      background: #dcfce7;
+      color: #14532d;
+      border: 1px solid #86efac;
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-get-loc.active-mode {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #ffffff;
+    }
+
+    .search-row { display: flex; gap: 6px; margin-top: 6px; }
+    .search-row input { flex: 1; margin-top: 0; }
+    .btn-find-place {
+      background: #14532d;
+      color: #dcfce7;
+      border: none;
+      padding: 0 13px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    #pinMapContainer, #dropPinMapContainer {
+      display: none;
+      margin-top: 8px;
+      border: 2px solid #16a34a;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #f0fdf4;
+    }
+    #pinMap, #dropPinMap { height: 225px; width: 100%; }
+    .map-tip {
+      background: #14532d;
+      color: #dcfce7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .map-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      background: #dcfce7;
+      border-top: 1px solid #86efac;
+    }
+    .pinned-info {
+      font-size: 11px;
+      color: #14532d;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .btn-set-pin {
+      background: #15803d;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .gps-success {
+      text-align: center;
+      color: #15803d;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 5px;
+    }
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 16px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #15803d, #22c55e);
+      box-shadow: 0 6px 18px rgba(21, 128, 61, 0.35);
+    }
+    .btn-submit:hover { background: linear-gradient(135deg, #14532d, #16a34a); }
+
+    #popupModal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      left: 0; top: 0; width: 100%; height: 100%;
+      background: rgba(20, 83, 45, 0.65);
+      backdrop-filter: blur(3px);
+      justify-content: center;
+      align-items: center;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+    .popup-content {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(5, 46, 22, 0.4);
+      border-top: 6px solid var(--accent-bright);
+      animation: popupAnim 0.25s ease-in-out;
+    }
+    @keyframes popupAnim { from { transform: scale(0.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-banner {
+      background: linear-gradient(135deg, #14532d, #16a34a);
+      padding: 14px 10px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .popup-title { color: #ffffff; font-size: 19px; font-weight: 900; margin: 0; }
+    .popup-sub { color: #dcfce7; font-size: 11px; font-weight: 800; text-transform: uppercase; margin: 5px 0 0 0; }
+    .popup-contact-info { font-size: 12.5px; color: #f0fdf4; margin-top: 6px; font-weight: 700; }
+    .popup-msg {
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.55;
+      margin-bottom: 15px;
+      background: #f0fdf4;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #86efac;
+      text-align: left;
+    }
+    .popup-btn-call { display: block; background: #14532d; color: #ffffff; text-decoration: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 13.5px; margin-bottom: 8px; }
+    .popup-btn-wa { display: block; background: #16a34a; color: #ffffff; text-decoration: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 13.5px; margin-bottom: 10px; }
+    .popup-close { background: linear-gradient(135deg, #15803d, #22c55e); color: #ffffff; border: none; padding: 11px; border-radius: 10px; width: 100%; font-weight: 900; cursor: pointer; font-size: 13.5px; }
+
+    #rateModal {
+      display: none;
+      position: fixed;
+      z-index: 10000;
+      left: 0; top: 0; width: 100%; height: 100%;
+      background: rgba(20, 83, 45, 0.7);
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    .rate-modal-box { background: #ffffff; border-radius: 18px; width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 16px; box-sizing: border-box; border-top: 6px solid var(--accent-bright); }
+    .rate-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .rate-head h3 { margin: 0; font-size: 15px; color: #14532d; font-weight: 900; }
+    .rate-close-btn { background: #14532d; color: #dcfce7; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 800; cursor: pointer; font-size: 12px; }
+    .rate-table-box { width: 100%; overflow-x: auto; }
+    .rate-table { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 460px; }
+    .rate-table th { background: #14532d; color: #dcfce7; padding: 8px 5px; text-align: center; }
+    .rate-table th:first-child { text-align: left; padding-left: 8px; }
+    .rate-table td { padding: 7px 5px; border-bottom: 1px solid #dcfce7; text-align: center; }
+    .rate-table td:first-child { text-align: left; padding-left: 8px; font-weight: 700; }
+    .rate-extra { margin-top: 10px; font-size: 11.5px; line-height: 1.55; background: #f0fdf4; border: 1px solid #86efac; border-left: 4px solid #16a34a; border-radius: 8px; padding: 10px; color: #14532d; }
+
+    .contact-buttons { margin-top: 16px; border-top: 1px solid #bbf7d0; padding-top: 14px; text-align: center; }
+    .contact-title { font-size: 11.5px; color: var(--muted); font-weight: 700; margin-bottom: 9px; }
+    .btn-call { display: block; background: #14532d; color: #ffffff; text-decoration: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 13px; margin-bottom: 7px; }
+    .btn-wa { display: block; background: #16a34a; color: #ffffff; text-decoration: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 13px; margin-bottom: 7px; }
+    .btn-tg { display: block; background: #15803d; color: #ffffff; text-decoration: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 13px; }
+  </style>
+</head>
+<body onload="initForm()">
+  <div class="card">
+    <div class="header">
+      <h2>👑 JAS ROYAL MOBILITY 👑</h2>
+      <p>PREMIUM TRAVEL &amp; TRANSPORT, KANCHIPURAM</p>
+      <div class="header-phones">📞 9790064442 | 044-27264447</div>
+    </div>
+
+    <div class="rate-trigger-row">
+      <button type="button" class="btn-rate-card" onclick="openRateCard()">📋 Package &amp; Outstation Rate Card (3h/30km - 12h/120km)</button>
+    </div>
+
+    <form id="bookingForm" onsubmit="handleFormSubmit(event)">
+      <label>Full Name / உங்கள் பெயர்:</label>
+      <input type="text" id="fullName" name="fullName" required placeholder="பெயரை உள்ளிடவும்">
+
+      <label>Mobile Number / மொபைல் எண்:</label>
+      <input type="tel" id="mobileNumber" name="mobileNumber" required placeholder="10 இலக்க மொபைல் எண்" oninput="checkCustomer(this.value)">
+
+      <label>Email ID / மெயில் ஐடி (விருப்பப்பட்டால் நிரப்பலாம்):</label>
+      <input type="email" id="customerEmail" name="customerEmail" placeholder="உங்கள் மெயில் ஐடி (எ.கா: name@gmail.com)">
+
+      <label>Vehicle Type / வாகன வகை:</label>
+      <select id="vehicleType" name="vehicleType">
+        <option value="Hatchback">Hatchback (Indica / Ritz / WagonR)</option>
+        <option value="Sedan">Sedan (Dzire / Etios)</option>
+        <option value="SUV">SUV (Ertiga / Xylo)</option>
+        <option value="MPV">MPV (Innova / Innova Crysta)</option>
+        <option value="Tempo Traveller">Tempo Traveller (12 to 18 Seater)</option>
+        <option value="Coach Van">Coach Van / Mini Bus</option>
+        <option value="Luxury Tourist Bus">Luxury Tourist Bus</option>
+      </select>
+
+      <label>Trip Type / பயண வகை:</label>
+      <select id="tripType" name="tripType" onchange="updateTripHint()">
+        <option value="Local Trip">Local Trip</option>
+        <option value="Outstation">Outstation</option>
+        <option value="Airport Transfer">Airport Transfer</option>
+        <option value="Hourly / Car Rental Package">Hourly / Car Rental Package</option>
+      </select>
+      <div class="trip-hint" id="tripTypeHint">💡 Local Trip: நகருக்குள் அல்லது அருகிலுள்ள இடங்களுக்கு ஏற்றது.</div>
+
+      <label>Pickup Location / பிக்கப் இடம்:</label>
+      <div class="loc-btn-group">
+        <button type="button" id="btnLiveLoc" class="btn-gps active-mode" onclick="useLiveLocation()">📍 Live Location</button>
+        <button type="button" id="btnGetLoc" class="btn-get-loc" onclick="openPinMap()">🗺️ Get Location (Pin)</button>
+      </div>
+
+      <div class="search-row">
+        <input type="text" id="pickupLocation" name="pickupLocation" required placeholder="ஊர் பெயர் (எ.கா: திருச்சி, மும்பை, சபரிமலை) அல்லது GPS லிங்க்" oninput="onPickupInputChange(this.value)" onkeydown="onPickupKeyDown(event)">
+        <button type="button" class="btn-find-place" onclick="searchPlaceAndPin(true)">🔍 Pin</button>
+      </div>
+
+      <div id="pinMapContainer">
+        <div class="map-tip">👆 ஊர் பெயர் போட்டால் தானாக பின் வரும்; மேப்பை Zoom செய்து தட்டி/இழுத்து 'Set Location' அழுத்தவும்!</div>
+        <div id="pinMap"></div>
+        <div class="map-footer">
+          <div id="pinnedPlaceLabel" class="pinned-info">📍 Pin: Kanchipuram</div>
+          <button type="button" class="btn-set-pin" onclick="confirmPinnedLocation()">✅ Set Location</button>
+        </div>
+      </div>
+
+      <div id="gpsStatus" class="gps-success"></div>
+
+      <label>Drop Location / சேருமிடம் (Pin Map Link):</label>
+      <div class="loc-btn-group">
+        <button type="button" id="btnDropPin" class="btn-get-loc" onclick="openDropPinMap()">📌 Pin Drop Location</button>
+      </div>
+      <div class="search-row">
+        <input type="text" id="dropLocation" name="dropLocation" placeholder="சேருமிட ஊர் பெயர் அல்லது Pin Map லிங்க்" oninput="onDropInputChange(this.value)" onkeydown="onDropKeyDown(event)">
+        <button type="button" class="btn-find-place" onclick="searchDropPlaceAndPin(true)">🔍 Drop Pin</button>
+      </div>
+      <div id="dropPinMapContainer">
+        <div class="map-tip">🏁 Drop இடத்தை மேப்பில் தட்டி/இழுத்து 'Set Drop Pin' அழுத்தவும்!</div>
+        <div id="dropPinMap"></div>
+        <div class="map-footer">
+          <div id="pinnedDropLabel" class="pinned-info">🏁 Drop Pin: Chennai</div>
+          <button type="button" class="btn-set-pin" onclick="confirmDropPinnedLocation()">✅ Set Drop Pin</button>
+        </div>
+      </div>
+      <div id="dropGpsStatus" class="gps-success"></div>
+
+      <label>Pickup Date / பயண தேதி:</label>
+      <input type="date" id="pickupDate" name="pickupDate" required onchange="onPickupDateChange()">
+
+      <label>Pickup Time / பயண நேரம் (AM / PM):</label>
+      <input type="time" id="pickupTime" name="pickupTime" required>
+
+      <button type="submit" class="btn-submit" id="submitBtn">Confirm Booking / முன்பதிவு செய்</button>
+    </form>
+
+    <div class="contact-buttons">
+      <div class="contact-title">ஆன்லைனில் புக் செய்ய தெரியவில்லையா? உடனே தொடர்பு கொள்ளுங்கள்:</div>
+      <a href="tel:9790064442" class="btn-call">📞 Call Now: 9790064442</a>
+      <a href="https://wa.me/919790064442?text=Hello%20JAS%20Royal%20Mobility,%20I%20want%20to%20book%20a%20cab." target="_blank" class="btn-wa">💬 Send Location on WhatsApp</a>
+      <a href="https://t.me/" target="_blank" class="btn-tg">🚀 Join / Contact on Telegram</a>
+    </div>
+  </div>
+
+  <div id="rateModal">
+    <div class="rate-modal-box">
+      <div class="rate-head">
+        <h3>👑 JAS ROYAL MOBILITY — RATE CARD</h3>
+        <button type="button" class="rate-close-btn" onclick="closeRateCard()">✕ Close</button>
+      </div>
+      <div class="rate-table-box">
+        <table class="rate-table">
+          <thead>
+            <tr>
+              <th>Hrs / KM</th>
+              <th>Sedan</th>
+              <th>SUV</th>
+              <th>MPV</th>
+              <th>Tempo Traveller</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>3 Hrs / 30 KM</td><td>₹1,200</td><td>₹1,500</td><td>₹1,800</td><td>₹2,200</td></tr>
+            <tr><td>4 Hrs / 40 KM</td><td>₹1,500</td><td>₹1,850</td><td>₹2,200</td><td>₹2,700</td></tr>
+            <tr><td>5 Hrs / 50 KM</td><td>₹1,800</td><td>₹2,200</td><td>₹2,600</td><td>₹3,200</td></tr>
+            <tr><td>6 Hrs / 60 KM</td><td>₹2,100</td><td>₹2,550</td><td>₹3,000</td><td>₹3,700</td></tr>
+            <tr><td>7 Hrs / 70 KM</td><td>₹2,400</td><td>₹2,900</td><td>₹3,400</td><td>₹4,200</td></tr>
+            <tr><td>8 Hrs / 80 KM</td><td>₹2,700</td><td>₹3,250</td><td>₹3,800</td><td>₹4,700</td></tr>
+            <tr><td>9 Hrs / 90 KM</td><td>₹3,000</td><td>₹3,600</td><td>₹4,200</td><td>₹5,200</td></tr>
+            <tr><td>10 Hrs / 100 KM</td><td>₹3,300</td><td>₹3,950</td><td>₹4,600</td><td>₹5,700</td></tr>
+            <tr><td>11 Hrs / 110 KM</td><td>₹3,600</td><td>₹4,300</td><td>₹5,000</td><td>₹6,200</td></tr>
+            <tr><td>12 Hrs / 120 KM</td><td>₹3,900</td><td>₹4,650</td><td>₹5,400</td><td>₹6,700</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rate-extra">
+        <b>Outstation Per KM &amp; Bata:</b> Sedan ₹14/km + ₹600 Bata | SUV ₹18/km + ₹700 Bata | MPV ₹22/km + ₹800 Bata | Tempo Traveller ₹26/km + ₹900 Bata (250 / 300 / 350 KM daily options).<br>
+        <b>Extra KM / Hr:</b> Sedan ₹25/km, ₹300/hr | SUV ₹35/km, ₹350/hr | MPV ₹40/km, ₹400/hr | Tempo Traveller ₹50/km, ₹500/hr.<br>
+        <b>Norms:</b> Minimum 3 Hrs / 30 KM; extra KM charged on excess KM without unnecessary rounding; unused hours/KMs not refunded. Outstation Interstate Permit, Toll, Parking &amp; other expenses extra.
+      </div>
+    </div>
+  </div>
+
+  <div id="popupModal">
+    <div class="popup-content">
+      <div class="popup-banner">
+        <h3 class="popup-title">👑 JAS ROYAL MOBILITY 👑</h3>
+        <div class="popup-sub">PREMIUM TRAVEL &amp; TRANSPORT, KANCHIPURAM</div>
+        <div class="popup-contact-info">📞 9790064442 | 044-27264447</div>
+      </div>
+
+      <div class="popup-msg" id="popupMessageText"></div>
+
+      <a href="tel:9790064442" class="popup-btn-call">📞 Call Now: 9790064442</a>
+      <a href="https://wa.me/919790064442?text=Hello%20JAS%20Royal%20Mobility" target="_blank" class="popup-btn-wa">💬 WhatsApp Support</a>
+      <button class="popup-close" onclick="closePopup()">OK / மூடு</button>
+    </div>
+  </div>
+
+  <script>
+    var GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzXK7xELu5zrlj7HASx08Ib1OGdFwy9zV-YRQvFjXlTNuqOnpdUBtOZMnP8Z0al5UQs/exec";
+
+    var selectedLat = "";
+    var selectedLng = "";
+    var tempPinLat = 12.8342;
+    var tempPinLng = 79.7036;
+    var tempPinName = "Kanchipuram";
+    var leafletMap = null;
+    var pinMarker = null;
+    var placeSearchTimer = null;
+    var lastSearchedQuery = "";
+
+    var selectedDropLat = "";
+    var selectedDropLng = "";
+    var tempDropLat = 13.0827;
+    var tempDropLng = 80.2707;
+    var tempDropName = "Chennai";
+    var dropLeafletMap = null;
+    var dropPinMarker = null;
+    var dropSearchTimer = null;
+    var lastDropQuery = "";
+
+    var QUICK_PLACES = {
+      "kanchipuram": { lat: 12.8342, lng: 79.7036, label: "Kanchipuram", zoom: 14 },
+      "kanchipuram market": { lat: 12.8364, lng: 79.7032, label: "Kanchipuram Market", zoom: 16 },
+      "kanchipuram bus stand": { lat: 12.8318, lng: 79.7066, label: "Kanchipuram Bus Stand", zoom: 16 },
+      "enathur": { lat: 12.8935, lng: 79.7367, label: "Enathur, Kanchipuram", zoom: 15 },
+      "kanchipuram enathur": { lat: 12.8935, lng: 79.7367, label: "Enathur, Kanchipuram", zoom: 15 },
+      "tiruvannamalai": { lat: 12.2253, lng: 79.0747, label: "Tiruvannamalai", zoom: 14 },
+      "thiruvannamalai": { lat: 12.2253, lng: 79.0747, label: "Tiruvannamalai", zoom: 14 },
+      "trichy": { lat: 10.7905, lng: 78.7047, label: "Trichy (Tiruchirappalli)", zoom: 14 },
+      "tiruchirappalli": { lat: 10.7905, lng: 78.7047, label: "Trichy (Tiruchirappalli)", zoom: 14 },
+      "mumbai": { lat: 19.0760, lng: 72.8777, label: "Mumbai", zoom: 13 },
+      "sabarimala": { lat: 9.4330, lng: 77.0820, label: "Sabarimala", zoom: 15 },
+      "chennai": { lat: 13.0827, lng: 80.2707, label: "Chennai", zoom: 13 }
+    };
+
+    var lastAutoDate = "";
+    var isManualDate = false;
+
+    function openRateCard() { document.getElementById('rateModal').style.display = 'flex'; }
+    function closeRateCard() { document.getElementById('rateModal').style.display = 'none'; }
+
+    function getLocalDateStr() {
+      var now = new Date();
+      return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, '0') + "-" + String(now.getDate()).padStart(2, '0');
+    }
+
+    function updateTripHint() {
+      var tType = document.getElementById('tripType').value;
+      var hintEl = document.getElementById('tripTypeHint');
+      if (!hintEl) return;
+      if (tType === "Outstation") {
+        hintEl.innerText = "💡 Outstation: வெளியூர் / பல நாள் / ரவுண்ட்-ட்ரிப் பயணங்களுக்கு ஏற்றது.";
+      } else if (tType === "Airport Transfer") {
+        hintEl.innerText = "💡 Airport Transfer: விமான நிலைய பிக்கப் / டிராப் பயணங்களுக்கு ஏற்றது.";
+      } else if (tType === "Hourly / Car Rental Package") {
+        hintEl.innerText = "💡 Hourly / Rental: மணிநேர அல்லது நாள் வாடகை பேக்கேஜ் பயணங்களுக்கு ஏற்றது.";
+      } else {
+        hintEl.innerText = "💡 Local Trip: நகருக்குள் அல்லது அருகிலுள்ள இடங்களுக்கு ஏற்றது.";
+      }
+    }
+
+    function onPickupDateChange() {
+      var dateInput = document.getElementById('pickupDate');
+      if (dateInput && dateInput.value && dateInput.value !== lastAutoDate) isManualDate = true;
+    }
+
+    function syncMidnightAutoDate() {
+      var todayStr = getLocalDateStr();
+      var dateInput = document.getElementById('pickupDate');
+      if (!dateInput) return;
+      dateInput.min = todayStr;
+      if (!lastAutoDate) {
+        lastAutoDate = todayStr;
+        if (!dateInput.value || dateInput.value < todayStr) dateInput.value = todayStr;
+        return;
+      }
+      if (todayStr !== lastAutoDate) {
+        lastAutoDate = todayStr;
+        if (!isManualDate || dateInput.value < todayStr) {
+          dateInput.value = todayStr;
+          isManualDate = false;
+        }
+      }
+    }
+
+    setInterval(syncMidnightAutoDate, 30000);
+    document.addEventListener('visibilitychange', function() { if (!document.hidden) syncMidnightAutoDate(); });
+    window.addEventListener('focus', syncMidnightAutoDate);
+
+    function initForm() {
+      var savedName = localStorage.getItem('jas_customer_name');
+      var savedMobile = localStorage.getItem('jas_customer_mobile');
+      if (savedName) document.getElementById('fullName').value = savedName;
+      if (savedMobile) document.getElementById('mobileNumber').value = savedMobile;
+
+      var today = getLocalDateStr();
+      var dateInput = document.getElementById('pickupDate');
+      lastAutoDate = today;
+      isManualDate = false;
+      dateInput.value = today;
+      dateInput.min = today;
+
+      var now = new Date();
+      document.getElementById('pickupTime').value = String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0');
+
+      updateTripHint();
+      useLiveLocation();
+    }
+
+    function checkCustomer(mob) {
+      if (mob.length >= 10 && localStorage.getItem('jas_customer_mobile') === mob) {
+        var savedName = localStorage.getItem('jas_customer_name');
+        if (savedName) document.getElementById('fullName').value = savedName;
+      }
+    }
+
+    function useLiveLocation() {
+      document.getElementById('btnLiveLoc').className = 'btn-gps active-mode';
+      document.getElementById('btnGetLoc').className = 'btn-get-loc';
+      document.getElementById('pinMapContainer').style.display = 'none';
+      refreshGps();
+    }
+
+    function refreshGps() {
+      var statusDiv = document.getElementById('gpsStatus');
+      statusDiv.style.color = '#14532d';
+      statusDiv.innerText = "⏳ ஜிபிஎஸ் லொகேஷன் பெறப்படுகிறது...";
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          selectedLat = String(pos.coords.latitude);
+          selectedLng = String(pos.coords.longitude);
+          tempPinLat = parseFloat(selectedLat);
+          tempPinLng = parseFloat(selectedLng);
+          document.getElementById('pickupLocation').value = "https://www.google.com/maps?q=" + selectedLat + "," + selectedLng;
+          statusDiv.style.color = '#15803d';
+          statusDiv.innerText = "✅ பிக்கப் மேப் லிங்க் வெற்றிகரமாக பெறப்பட்டது!";
+        }, function() {
+          statusDiv.style.color = '#dc2626';
+          statusDiv.innerText = "❌ ஜிபிஎஸ் பெற முடியவில்லை. 'Get Location (Pin)' பயன்படுத்தலாம்.";
+        }, { enableHighAccuracy: true });
+      }
+    }
+
+    function ensurePinMapInitialized(lat, lng, zoomLevel) {
+      var startLat = !isNaN(parseFloat(lat)) ? parseFloat(lat) : 12.8342;
+      var startLng = !isNaN(parseFloat(lng)) ? parseFloat(lng) : 79.7036;
+      var z = zoomLevel || 14;
+      if (!leafletMap) {
+        leafletMap = L.map('pinMap').setView([startLat, startLng], z);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(leafletMap);
+        pinMarker = L.marker([startLat, startLng], { draggable: true }).addTo(leafletMap);
+        leafletMap.on('click', function(e) { movePinTo(e.latlng.lat, e.latlng.lng, null, null, false); });
+        pinMarker.on('dragend', function() { var pos = pinMarker.getLatLng(); movePinTo(pos.lat, pos.lng, null, null, false); });
+      } else {
+        leafletMap.setView([startLat, startLng], z);
+        if (pinMarker) pinMarker.setLatLng([startLat, startLng]);
+      }
+      setTimeout(function() { if (leafletMap) leafletMap.invalidateSize(); }, 200);
+    }
+
+    function openPinMap() {
+      document.getElementById('btnLiveLoc').className = 'btn-gps';
+      document.getElementById('btnGetLoc').className = 'btn-get-loc active-mode';
+      document.getElementById('pinMapContainer').style.display = 'block';
+      ensurePinMapInitialized(selectedLat ? parseFloat(selectedLat) : tempPinLat, selectedLng ? parseFloat(selectedLng) : tempPinLng, 14);
+      var currentInput = document.getElementById('pickupLocation').value.trim();
+      if (currentInput && currentInput.indexOf("http") !== 0 && currentInput.length >= 2) searchPlaceAndPin(true);
+    }
+
+    function movePinTo(lat, lng, placeLabel, zoomLevel, autoCommitLink) {
+      tempPinLat = Number(parseFloat(lat).toFixed(6));
+      tempPinLng = Number(parseFloat(lng).toFixed(6));
+      if (placeLabel) tempPinName = placeLabel;
+      document.getElementById('pinMapContainer').style.display = 'block';
+      ensurePinMapInitialized(tempPinLat, tempPinLng, zoomLevel || (leafletMap ? leafletMap.getZoom() : 15));
+      if (pinMarker) pinMarker.setLatLng([tempPinLat, tempPinLng]);
+      document.getElementById('pinnedPlaceLabel').innerText = "📍 " + (placeLabel || (tempPinLat + ", " + tempPinLng));
+      if (autoCommitLink) { selectedLat = String(tempPinLat); selectedLng = String(tempPinLng); }
+    }
+
+    function confirmPinnedLocation() {
+      selectedLat = String(tempPinLat);
+      selectedLng = String(tempPinLng);
+      document.getElementById('pickupLocation').value = "https://www.google.com/maps?q=" + selectedLat + "," + selectedLng;
+      var statusDiv = document.getElementById('gpsStatus');
+      statusDiv.style.color = '#15803d';
+      statusDiv.innerText = "✅ Pickup Pin Set (" + tempPinName + ")!";
+    }
+
+    function onPickupInputChange(val) {
+      var trimmed = (val || "").trim();
+      if (!trimmed || trimmed.indexOf("http") === 0) return;
+      openPinMap();
+      if (placeSearchTimer) clearTimeout(placeSearchTimer);
+      placeSearchTimer = setTimeout(function() { searchPlaceAndPin(false); }, 700);
+    }
+
+    function onPickupKeyDown(e) {
+      if (e.key === "Enter") {
+        var val = document.getElementById('pickupLocation').value.trim();
+        if (val && val.indexOf("http") !== 0) { e.preventDefault(); searchPlaceAndPin(true); }
+      }
+    }
+
+    function searchPlaceAndPin(forceSearch) {
+      var rawQuery = document.getElementById('pickupLocation').value.trim();
+      if (!rawQuery || rawQuery.indexOf("http") === 0) return;
+      var normalized = rawQuery.toLowerCase().replace(/\s+/g, " ").trim();
+      if (!forceSearch && (normalized === lastSearchedQuery || normalized.length < 3)) return;
+      lastSearchedQuery = normalized;
+      if (QUICK_PLACES[normalized]) {
+        var qp = QUICK_PLACES[normalized];
+        movePinTo(qp.lat, qp.lng, qp.label, qp.zoom, true);
+        return;
+      }
+      var q = rawQuery.toLowerCase().indexOf("india") === -1 ? (rawQuery + ", India") : rawQuery;
+      fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q))
+        .then(function(r) { return r.json(); })
+        .then(function(results) {
+          if (results && results.length > 0) {
+            var item = results[0];
+            movePinTo(parseFloat(item.lat), parseFloat(item.lon), (item.display_name || rawQuery).split(",").slice(0, 2).join(",").trim(), 15, true);
+          }
+        }).catch(function() {});
+    }
+
+    // ---- DROP PIN MAP FUNCTIONS ----
+    function ensureDropMapInitialized(lat, lng, zoomLevel) {
+      var startLat = !isNaN(parseFloat(lat)) ? parseFloat(lat) : 13.0827;
+      var startLng = !isNaN(parseFloat(lng)) ? parseFloat(lng) : 80.2707;
+      var z = zoomLevel || 13;
+      if (!dropLeafletMap) {
+        dropLeafletMap = L.map('dropPinMap').setView([startLat, startLng], z);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(dropLeafletMap);
+        dropPinMarker = L.marker([startLat, startLng], { draggable: true }).addTo(dropLeafletMap);
+        dropLeafletMap.on('click', function(e) { moveDropPinTo(e.latlng.lat, e.latlng.lng, null, null, false); });
+        dropPinMarker.on('dragend', function() { var pos = dropPinMarker.getLatLng(); moveDropPinTo(pos.lat, pos.lng, null, null, false); });
+      } else {
+        dropLeafletMap.setView([startLat, startLng], z);
+        if (dropPinMarker) dropPinMarker.setLatLng([startLat, startLng]);
+      }
+      setTimeout(function() { if (dropLeafletMap) dropLeafletMap.invalidateSize(); }, 200);
+    }
+
+    function openDropPinMap() {
+      document.getElementById('btnDropPin').className = 'btn-gps active-mode';
+      document.getElementById('dropPinMapContainer').style.display = 'block';
+      ensureDropMapInitialized(selectedDropLat ? parseFloat(selectedDropLat) : tempDropLat, selectedDropLng ? parseFloat(selectedDropLng) : tempDropLng, 13);
+      var currentInput = document.getElementById('dropLocation').value.trim();
+      if (currentInput && currentInput.indexOf("http") !== 0 && currentInput.length >= 2) searchDropPlaceAndPin(true);
+    }
+
+    function moveDropPinTo(lat, lng, placeLabel, zoomLevel, autoCommitLink) {
+      tempDropLat = Number(parseFloat(lat).toFixed(6));
+      tempDropLng = Number(parseFloat(lng).toFixed(6));
+      if (placeLabel) tempDropName = placeLabel;
+      document.getElementById('dropPinMapContainer').style.display = 'block';
+      ensureDropMapInitialized(tempDropLat, tempDropLng, zoomLevel || (dropLeafletMap ? dropLeafletMap.getZoom() : 15));
+      if (dropPinMarker) dropPinMarker.setLatLng([tempDropLat, tempDropLng]);
+      document.getElementById('pinnedDropLabel').innerText = "🏁 " + (placeLabel || (tempDropLat + ", " + tempDropLng));
+      if (autoCommitLink) { selectedDropLat = String(tempDropLat); selectedDropLng = String(tempDropLng); }
+    }
+
+    function confirmDropPinnedLocation() {
+      selectedDropLat = String(tempDropLat);
+      selectedDropLng = String(tempDropLng);
+      document.getElementById('dropLocation').value = "https://www.google.com/maps?q=" + selectedDropLat + "," + selectedDropLng;
+      var statusDiv = document.getElementById('dropGpsStatus');
+      statusDiv.style.color = '#15803d';
+      statusDiv.innerText = "✅ Drop Pin Set (" + tempDropName + ")!";
+    }
+
+    function onDropInputChange(val) {
+      var trimmed = (val || "").trim();
+      if (!trimmed || trimmed.indexOf("http") === 0) return;
+      openDropPinMap();
+      if (dropSearchTimer) clearTimeout(dropSearchTimer);
+      dropSearchTimer = setTimeout(function() { searchDropPlaceAndPin(false); }, 700);
+    }
+
+    function onDropKeyDown(e) {
+      if (e.key === "Enter") {
+        var val = document.getElementById('dropLocation').value.trim();
+        if (val && val.indexOf("http") !== 0) { e.preventDefault(); searchDropPlaceAndPin(true); }
+      }
+    }
+
+    function searchDropPlaceAndPin(forceSearch) {
+      var rawQuery = document.getElementById('dropLocation').value.trim();
+      if (!rawQuery || rawQuery.indexOf("http") === 0) return;
+      var normalized = rawQuery.toLowerCase().replace(/\s+/g, " ").trim();
+      if (!forceSearch && (normalized === lastDropQuery || normalized.length < 3)) return;
+      lastDropQuery = normalized;
+      if (QUICK_PLACES[normalized]) {
+        var qp = QUICK_PLACES[normalized];
+        moveDropPinTo(qp.lat, qp.lng, qp.label, qp.zoom, true);
+        return;
+      }
+      var q = rawQuery.toLowerCase().indexOf("india") === -1 ? (rawQuery + ", India") : rawQuery;
+      fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q))
+        .then(function(r) { return r.json(); })
+        .then(function(results) {
+          if (results && results.length > 0) {
+            var item = results[0];
+            moveDropPinTo(parseFloat(item.lat), parseFloat(item.lon), (item.display_name || rawQuery).split(",").slice(0, 2).join(",").trim(), 15, true);
+          }
+        }).catch(function() {});
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      syncMidnightAutoDate();
+
+      var nameVal = document.getElementById('fullName').value.trim();
+      var mobVal = document.getElementById('mobileNumber').value.trim();
+      var emailVal = document.getElementById('customerEmail').value.trim();
+      var dateVal = document.getElementById('pickupDate').value;
+      var rawTime = document.getElementById('pickupTime').value;
+
+      if (mobVal.replace(/\D/g, "").length < 10) {
+        alert("⚠️ சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்!");
+        return;
+      }
+
+      var finalTime = "12:00 PM";
+      if (rawTime) {
+        var parts = rawTime.split(':');
+        var h = parseInt(parts[0], 10);
+        var ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        finalTime = (h < 10 ? '0' + h : h) + ':' + parts[1] + ' ' + ampm;
+      }
+
+      localStorage.setItem('jas_customer_name', nameVal);
+      localStorage.setItem('jas_customer_mobile', mobVal);
+
+      var locVal = document.getElementById('pickupLocation').value.trim();
+      var lat = selectedLat, lng = selectedLng;
+      if ((!lat || !lng) && locVal.indexOf("q=") !== -1) {
+        var coords = locVal.split("q=")[1].split(",");
+        lat = coords[0]; lng = coords[1];
+      }
+
+      var dropVal = document.getElementById('dropLocation').value.trim();
+      var dLat = selectedDropLat, dLng = selectedDropLng;
+      if ((!dLat || !dLng) && dropVal.indexOf("q=") !== -1) {
+        var dCoords = dropVal.split("q=")[1].split(",");
+        dLat = dCoords[0]; dLng = dCoords[1];
+      }
+
+      var submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = "⏳ புக்கிங் பதிவாகிறது...";
+
+      var formObject = {
+        fullName: nameVal,
+        mobileNumber: mobVal,
+        email: emailVal,
+        vehicleType: document.getElementById('vehicleType').value,
+        tripType: document.getElementById('tripType').value,
+        pickupLocation: locVal,
+        dropLocation: dropVal || "Local / Not Specified",
+        pickupDate: dateVal,
+        pickupTime: finalTime,
+        timingType: "Schedule",
+        latitude: lat,
+        longitude: lng,
+        dropLatitude: dLat,
+        dropLongitude: dLng
+      };
+
+      function onBookingSuccess(res) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Confirm Booking / முன்பதிவு செய்";
+        if (res && res.result === "error") { alert(res.message); return; }
+
+        var bookingIdText = (res && res.id) ? res.id : "SUBMITTED";
+        document.getElementById('popupMessageText').innerHTML =
+          "🎉 <b>அன்பான " + nameVal + " அவர்களுக்கு,</b><br><br>" +
+          "உங்களது பயணப் பதிவு வெற்றிகரமாக உறுதிசெய்யப்பட்டது!<br>" +
+          "🆔 <b>Booking ID:</b> " + bookingIdText + "<br>" +
+          "📅 <b>Date &amp; Time:</b> " + dateVal + " - " + finalTime + "<br><br>" +
+          "✅ உங்களது புக்கிங் விவரங்கள் எங்களிடம் பெறப்பட்டுவிட்டது. எங்களுடைய அட்மின் உங்களிடம் பேசிய பிறகு, ஓட்டுநர் (Driver) குறித்த விவரங்கள் உடனடியாக உங்களுக்குத் WhatsApp இல் தெரிவிக்கப்படும்!";
+        document.getElementById('popupModal').style.display = 'flex';
+        document.getElementById('bookingForm').reset();
+        selectedLat = ""; selectedLng = ""; selectedDropLat = ""; selectedDropLng = "";
+        initForm();
+      }
+
+      if (window.google && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(onBookingSuccess).processBooking(formObject);
+      } else {
+        fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "booking", data: formObject })
+        }).then(function() {
+          onBookingSuccess({ result: "success", id: "JAS-LIVE" });
+        }).catch(function() {
+          submitBtn.disabled = false;
+          submitBtn.innerText = "Confirm Booking / முன்பதிவு செய்";
+          alert("❌ இணைப்பு பிழை. மீண்டும் முயற்சிக்கவும்.");
+        });
+      }
+    }
+
+    function closePopup() { document.getElementById('popupModal').style.display = 'none'; }
+  </script>
+</body>
+</html>
