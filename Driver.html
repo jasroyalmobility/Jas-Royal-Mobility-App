@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>👑 JAS ROYAL MOBILITY 👑 - Driver GPS Portal</title>
+  <style>
+    :root {
+      --bg-dark: #14532d;
+      --surface: #ffffff;
+      --surface-soft: #f0fdf4;
+      --ink: #052e16;
+      --muted: #166534;
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --accent-bright: #22c55e;
+      --border: #86efac;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #14532d 0%, #166534 48%, #dcfce7 100%);
+      margin: 0;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--surface);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 14px 38px rgba(5, 46, 22, 0.35);
+      width: 100%;
+      max-width: 456px;
+      box-sizing: border-box;
+      border-top: 6px solid var(--accent-bright);
+      border-bottom: 4px solid var(--bg-dark);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #14532d 0%, #16a34a 100%);
+      padding: 16px 12px;
+      border-radius: 14px;
+      border: 1px solid #86efac;
+    }
+    .header h2 { color: #ffffff; margin: 0; font-size: 20px; font-weight: 900; letter-spacing: 0.5px; }
+    .header p { color: #dcfce7; font-size: 11px; margin: 6px 0 0 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; }
+    .header-phones { font-size: 12.5px; color: #f0fdf4; margin-top: 7px; font-weight: 700; }
+
+    .mode-tab { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1; padding: 11px 8px; border: 1.5px solid #16a34a;
+      background: #f0fdf4; color: #14532d; border-radius: 10px;
+      font-weight: 800; font-size: 12px; cursor: pointer; text-align: center;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #15803d, #16a34a); color: #ffffff; border-color: #14532d;
+    }
+
+    label { font-weight: 700; font-size: 12.5px; color: var(--ink); display: block; margin-top: 11px; margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; box-sizing: border-box; font-size: 13px;
+      background: var(--surface-soft); color: var(--ink);
+    }
+    input:focus, select:focus { outline: none; border-color: #15803d; background: #ffffff; }
+
+    .trip-box {
+      background: #f0fdf4; padding: 14px; border-radius: 12px; margin-top: 12px;
+      font-size: 13px; border: 1px solid #86efac; border-left: 5px solid #16a34a;
+      line-height: 1.75; color: var(--ink);
+    }
+    .quick-action-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .quick-chip-btn {
+      flex: 1; min-width: 110px; text-decoration: none; text-align: center;
+      padding: 9px 8px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      background: #14532d; color: #dcfce7;
+    }
+    .quick-chip-btn.call-chip { background: #16a34a; color: #ffffff; }
+
+    .wp-live-pill {
+      display: none; margin-top: 10px; padding: 7px 10px; border-radius: 999px;
+      background: #14532d; color: #dcfce7; font-size: 11.5px; font-weight: 800;
+      text-align: center; border: 1px solid #4ade80;
+    }
+
+    .odo-box {
+      background: #f0fdf4; padding: 14px; border-radius: 12px; margin-top: 14px;
+      border: 1.5px solid #16a34a;
+    }
+    .odo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .extras-box { margin-top: 12px; padding-top: 12px; border-top: 1.5px dashed #86efac; }
+    .extras-title { font-size: 12.5px; font-weight: 800; color: #14532d; margin-bottom: 6px; }
+    .live-fare-preview {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: linear-gradient(135deg, #14532d, #166534); text-align: center; border: 1px solid #86efac;
+    }
+    .live-km-val { font-size: 15px; font-weight: 800; color: #dcfce7; }
+    .live-amt-val { font-size: 22px; font-weight: 900; color: #ffffff; margin-top: 4px; }
+    .live-pkg-desc { font-size: 11.5px; font-weight: 600; color: #bbf7d0; margin-top: 4px; }
+
+    .driver-id-badge {
+      display: none; background: #14532d; color: #dcfce7;
+      padding: 10px 12px; border-radius: 10px; margin-top: 12px;
+      font-size: 13px; font-weight: 800; text-align: center; border: 1px solid #4ade80;
+    }
+
+    .btn-submit {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-weight: 900; font-size: 15px; cursor: pointer; margin-top: 16px;
+      display: block; text-align: center; text-decoration: none; box-sizing: border-box;
+    }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-avail { background: linear-gradient(135deg, #16a34a, #22c55e); color: #ffffff; }
+    .btn-avail:hover { background: linear-gradient(135deg, #15803d, #16a34a); }
+    .btn-start { background: linear-gradient(135deg, #15803d, #22c55e); color: #ffffff; }
+    .btn-end { background: #166534; color: #ffffff; border: 2px solid #86efac; }
+    .btn-map { background: #14532d; color: #dcfce7; margin-top: 12px; font-size: 14px; }
+
+    .result-box {
+      display: none; background: #f0fdf4; border: 2px solid #16a34a;
+      padding: 16px; border-radius: 14px; margin-top: 16px; text-align: center; color: #14532d;
+    }
+    .locked-note {
+      font-size: 12px; color: #14532d; background: #dcfce7;
+      border: 1px solid #86efac; padding: 8px; border-radius: 8px;
+      margin-top: 10px; font-weight: 700;
+    }
+    #msg { text-align: center; margin-top: 14px; font-weight: 700; font-size: 13px; }
+
+    #driverPopupModal {
+      display: none; position: fixed; z-index: 9999; left: 0; top: 0;
+      width: 100%; height: 100%; background: rgba(20, 83, 45, 0.72);
+      backdrop-filter: blur(3px); justify-content: center; align-items: center;
+      padding: 15px; box-sizing: border-box;
+    }
+    .driver-popup-content {
+      background: #ffffff; padding: 20px; border-radius: 18px; width: 100%;
+      max-width: 400px; text-align: center; box-shadow: 0 14px 36px rgba(5, 46, 22, 0.45);
+      border-top: 6px solid #22c55e;
+      animation: popupAnim 0.22s ease-in-out;
+    }
+    @keyframes popupAnim { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .driver-popup-banner { background: linear-gradient(135deg, #14532d, #16a34a); padding: 14px 10px; border-radius: 12px; margin-bottom: 12px; }
+    .driver-popup-title { color: #ffffff; font-size: 19px; font-weight: 900; margin: 0; }
+    .driver-popup-sub { color: #dcfce7; font-size: 11px; font-weight: 800; text-transform: uppercase; margin: 5px 0 0 0; }
+    .driver-popup-contact { font-size: 12.5px; color: #f0fdf4; margin-top: 5px; font-weight: 700; }
+    .driver-popup-msg {
+      font-size: 13px; color: #052e16; line-height: 1.65; margin-bottom: 14px;
+      background: #f0fdf4; padding: 13px; border-radius: 10px;
+      border: 1px solid #86efac; text-align: left; font-weight: 700;
+    }
+    .popup-row-item { padding: 4px 0; border-bottom: 1px dashed #86efac; }
+    .popup-row-item:last-child { border-bottom: none; }
+    .driver-popup-btn { background: linear-gradient(135deg, #15803d, #16a34a); color: #ffffff; border: none; padding: 12px; border-radius: 10px; width: 100%; font-weight: 900; cursor: pointer; font-size: 14px; }
+  </style>
+</head>
+<body onload="loadSavedDriverDetails()">
+  <script>
+    var serverBookingId = "";
+    try {
+      var qpBooking = new URLSearchParams(window.location.search).get("bookingId");
+      if (qpBooking) serverBookingId = qpBooking;
+    } catch (e) {}
+  </script>
+
+  <div class="card">
+    <div class="header">
+      <h2>👑 JAS ROYAL MOBILITY 👑</h2>
+      <p>PREMIUM TRAVEL &amp; TRANSPORT, KANCHIPURAM</p>
+      <div class="header-phones">📞 9790064442 | 044-27264447</div>
+    </div>
+
+    <div class="mode-tab">
+      <div class="tab-btn active" id="tab1" onclick="switchMode('AVAIL')">📍 Instant Location Update</div>
+      <div class="tab-btn" id="tab2" onclick="switchMode('DUTY')">🚀 Trip GPS Portal</div>
+    </div>
+
+    <div id="availSection">
+      <label>Driver / Owner Name (பெயர்):</label>
+      <input type="text" id="driverName" placeholder="உங்கள் பெயர்">
+
+      <label>Mobile Number / மொபைல் எண்:</label>
+      <input type="tel" id="driverMobile" placeholder="10 இலக்க எண்">
+
+      <label>State / மாநிலம்:</label>
+      <select id="driverStateSelect" onchange="toggleCustomStateInput()">
+        <option value="Tamil Nadu">Tamil Nadu</option>
+        <option value="Karnataka">Karnataka</option>
+        <option value="Andhra Pradesh">Andhra Pradesh</option>
+        <option value="Puducherry">Puducherry</option>
+        <option value="Kerala">Kerala</option>
+        <option value="Telangana">Telangana</option>
+        <option value="Other">Other State (டைப் செய்ய)</option>
+      </select>
+      <input type="text" id="driverStateCustom" placeholder="மாநிலத்தின் பெயர்" style="display: none; margin-top: 8px;">
+
+      <label>City - Location / Return Route:</label>
+      <input type="text" id="driverCity" placeholder="எ.கா: Kanchipuram / Chennai Airport Drop">
+
+      <label>Vehicle Type / Model:</label>
+      <select id="driverVehTypeSelect" onchange="toggleCustomVehInput()">
+        <option value="">-- வாகன வகை தேர்ந்தெடுக்கவும் --</option>
+        <option value="Sedan - Dzire">Sedan - Dzire</option>
+        <option value="Sedan - Etios">Sedan - Etios</option>
+        <option value="SUV - Ertiga">SUV - Ertiga</option>
+        <option value="MPV - Innova">MPV - Innova</option>
+        <option value="MPV - Innova Crysta">MPV - Innova Crysta</option>
+        <option value="Tempo Traveller">Tempo Traveller</option>
+        <option value="Other">Other (டைப் செய்ய)</option>
+      </select>
+      <input type="text" id="driverVehTypeCustom" placeholder="வாகன வகை / மாடல்" style="display: none; margin-top: 8px;">
+
+      <label>Vehicle No / வண்டி எண்:</label>
+      <input type="text" id="driverVehNo" placeholder="எ.கா: TN 21 AB 1234" style="text-transform: uppercase;">
+
+      <label>Current Status / தற்போதைய நிலை:</label>
+      <select id="driverStatusSelect">
+        <option value="Available">🟢 Available / Empty (பிக்கப் தயார்)</option>
+        <option value="Returning Empty">🟡 Returning Empty (ரிட்டர்ன் ட்ரிப்)</option>
+        <option value="On Duty">🔵 On Duty (சவாரியில் உள்ளேன்)</option>
+        <option value="Offline">🔴 Offline / Not Available</option>
+      </select>
+
+      <button type="button" class="btn-submit btn-avail" onclick="sendAvailability()">📍 Send My Live GPS Location Now</button>
+
+      <div class="driver-id-badge" id="driverIdBadge">
+        🪪 Driver ID: <span id="assignedDriverId">-</span>
+      </div>
+    </div>
+
+    <div id="dutySection" style="display: none;">
+      <label>Booking ID / புக்கிங் ஐடி:</label>
+      <div style="display: flex; align-items: center; background: #ffffff; border: 1.5px solid #16a34a; border-radius: 10px; overflow: hidden;">
+        <span style="padding: 11px; background: #14532d; font-weight: 900; color: #dcfce7; font-size: 14px;">JAS-</span>
+        <input type="text" id="bookingIdNum" style="border: none; background: #f0fdf4; padding: 11px; font-size: 15px; font-weight: 800; outline: none; width: 100%; color: #14532d;" placeholder="Auto Loaded or Type ID" onchange="fetchBookingDetails(this.value.replace(/^JAS-/i, '').trim())">
+      </div>
+
+      <div class="trip-box" id="tripDetailsBox" style="display: none;">
+        <b>👤 கஸ்டமர்:</b> <span id="custName">-</span><br>
+        <b>📞 போன்:</b> <span id="custMob">-</span><br>
+        <b>🪪 Driver ID:</b> <span id="custDriverId" style="font-weight:800;">-</span><br>
+        <b>🚗 வாகனம் (Model):</b> <span id="custVeh" style="color:#15803d; font-weight:800;">-</span><br>
+        <b>🔢 வண்டி எண்:</b> <span id="custVehNo" style="font-weight:800;">-</span><br>
+        <b>🧭 ட்ரிப் வகை:</b> <span id="custTripType" style="color:#14532d; font-weight:800;">Local Package</span><br>
+        <b>📍 பிக்கப்:</b> <span id="custPickup">-</span><br>
+        <b>📌 நிலை (Status):</b> <span id="custStatus" style="color: #15803d; font-weight: 800;">-</span>
+
+        <div class="quick-action-row">
+          <a id="custCallBtn" href="#" class="quick-chip-btn call-chip" style="display:none;">📞 Call Customer</a>
+          <a id="dropNavBtn" href="#" target="_blank" class="quick-chip-btn" style="display:none;">🏁 Drop Map</a>
+          <a id="routeNavBtn" href="#" target="_blank" class="quick-chip-btn" style="display:none;">🗺️ Route</a>
+        </div>
+      </div>
+
+      <div class="wp-live-pill" id="wpLivePill">🛰️ Live GPS Tracking: <span id="wpCountLabel">0</span> points</div>
+
+      <div class="odo-box" id="odometerBox">
+        <label style="margin-top: 0;">🧭 Trip Mode உறுதிப்படுத்தல்:</label>
+        <select id="tripModeConfirm" onchange="recalculateOdometerFare()">
+          <option value="Local Trip">Local Package (Min 3h/30km - 12h/120km)</option>
+          <option value="Outstation">Outstation (Regular 300 KM/day + Driver Bata)</option>
+        </select>
+
+        <div class="odo-grid">
+          <div>
+            <label>Start KM (AE Col):</label>
+            <input type="text" id="odoStartKm" inputmode="decimal" placeholder="எ.கா: 2010" oninput="recalculateOdometerFare()">
+          </div>
+          <div>
+            <label>End KM (AF Col):</label>
+            <input type="text" id="odoEndKm" inputmode="decimal" placeholder="எ.கா: 2030" oninput="recalculateOdometerFare()">
+          </div>
+        </div>
+
+        <label>அல்லது Driver Road KM (T Col):</label>
+        <input type="text" id="odoDirectKm" inputmode="decimal" placeholder="எ.கா: 50, 300, 420" oninput="recalculateOdometerFare()">
+
+        <div class="extras-box">
+          <div class="extras-title">🧾 State Permit, Toll &amp; Extra Parking (கட்டாயம் சரிபார்த்து உள்ளிடவும்)</div>
+          <label>1. State Permit Amount (மாநில பெர்மிட் ₹):</label>
+          <input type="text" id="permitAmountInput" inputmode="decimal" placeholder="இருந்தால் தொகை உள்ளிடவும் (இல்லையெனில் 0)" oninput="recalculateOdometerFare()">
+          <label>2. Toll Amount (டோல் தொகை ₹):</label>
+          <input type="text" id="tollAmountInput" inputmode="decimal" placeholder="இருந்தால் தொகை உள்ளிடவும் (இல்லையெனில் 0)" oninput="recalculateOdometerFare()">
+          <label>3. Extra Parking Amount (எக்ஸ்ட்ரா பார்க்கிங் ₹):</label>
+          <input type="text" id="parkingAmountInput" inputmode="decimal" placeholder="இருந்தால் தொகை உள்ளிடவும் (இல்லையெனில் 0)" oninput="recalculateOdometerFare()">
+        </div>
+
+        <div class="live-fare-preview" id="liveFarePreview">
+          <div class="live-km-val">🛣️ Driver Road KM: <span id="previewTotalKm">0</span> KM</div>
+          <div class="live-amt-val">💰 Total Bill Amount: <span id="previewFareAmount">₹0</span></div>
+          <div class="live-pkg-desc" id="previewFareDesc">KM, Bata மற்றும் Permit/Toll/Parking தொகைகள் இங்கே கணக்கிடப்படும்</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-submit btn-start" id="tripBtn" onclick="handleTripAction()" style="display:none;">🚀 Start Trip (Capture Start GPS)</button>
+
+      <div class="result-box" id="completedBox">
+        <h3 style="color:#15803d; margin:0 0 8px 0;">✅ பயணம் வெற்றிகரமாக முடிந்தது!</h3>
+        <p style="margin:4px 0; font-size:15px; font-weight:bold;">🛣️ Driver Road KM: <span id="resRoadKm" style="color:#14532d;">0</span> KM</p>
+        <p style="margin:4px 0; font-size:14px; font-weight:bold; color:#14532d;" id="resPkgHoursLine"></p>
+        <p style="margin:4px 0; font-size:14px; font-weight:bold; color:#15803d;" id="resModelAmtLine"></p>
+        <p style="margin:4px 0; font-size:13px; font-weight:bold; color:#166534;" id="resExtrasLine"></p>
+        <p style="margin:4px 0; font-size:17px; font-weight:bold;">💰 Bill Amount: <span id="resBillAmt" style="color:#15803d;">-</span></p>
+        <a id="fullMapBtn" href="#" target="_blank" class="btn-submit btn-map">🗺️ View Full Route Map</a>
+        <div class="locked-note">🔒 இந்தப் பயணம் நிறைவடைந்துவிட்டது. Sheet-இல் பதிவாகி WhatsApp லிங்க் மற்றும் Email PDF தயாராகிவிட்டது.</div>
+      </div>
+    </div>
+
+    <p id="msg"></p>
+  </div>
+
+  <div id="driverPopupModal">
+    <div class="driver-popup-content">
+      <div class="driver-popup-banner">
+        <h3 class="driver-popup-title">👑 JAS ROYAL MOBILITY 👑</h3>
+        <div class="driver-popup-sub">PREMIUM TRAVEL &amp; TRANSPORT, KANCHIPURAM</div>
+        <div class="driver-popup-contact">📞 9790064442 | 044-27264447</div>
+      </div>
+      <div class="driver-popup-msg" id="driverPopupText"></div>
+      <button type="button" class="driver-popup-btn" onclick="closeDriverPopup()">OK / மூடு</button>
+    </div>
+  </div>
+
+  <script>
+    var DRIVER_GAS_URL = "https://script.google.com/macros/s/AKfycbwLvkg0bwG6uky1wR8fUMdet0BVML58wCtyuxTCOPf_O2XMFNKX4a3DUclAhhxkf91F/exec";
+
+    function callDriverBackend(serverFnName, payload) {
+      return new Promise(function(resolve, reject) {
+        if (typeof google !== "undefined" && google && google.script && google.script.run && typeof google.script.run[serverFnName] === "function") {
+          google.script.run
+            .withSuccessHandler(function(res) { resolve(res); })
+            .withFailureHandler(function(err) { reject(err); })[serverFnName](payload);
+          return;
+        }
+        fetch(DRIVER_GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: serverFnName, data: payload })
+        })
+          .then(function(resp) { return resp.text(); })
+          .then(function(text) {
+            try { resolve(JSON.parse(text)); } catch (e) { resolve({ result: "success", raw: text }); }
+          })
+          .catch(function(err) { reject(err); });
+      });
+    }
+
+    var isTripStarted = false;
+    var isTripCompleted = false;
+    var isProcessing = false;
+    var waypointTimer = null;
+    var geoWatchId = null;
+    var lastRecordedPoint = null;
+    var currentVehicleType = "Sedan";
+    var currentDriverId = "";
+    var currentTripStartTimeStr = "";
+    var REGULAR_OUTSTATION_KM_PER_DAY = 300;
+
+    function sleepMs(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); }
+
+    function capturePositionWithWait() {
+      return new Promise(function(resolve) {
+        if (!navigator.geolocation) {
+          resolve({ coords: { latitude: 12.8528299, longitude: 79.7253036 } });
+          return;
+        }
+        var done = false;
+        var hardTimer = setTimeout(function() {
+          if (!done) { done = true; resolve({ coords: { latitude: 12.8528299, longitude: 79.7253036 } }); }
+        }, 3500);
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          if (!done) { done = true; clearTimeout(hardTimer); resolve(pos); }
+        }, function() {
+          navigator.geolocation.getCurrentPosition(function(pos2) {
+            if (!done) { done = true; clearTimeout(hardTimer); resolve(pos2); }
+          }, function() {
+            if (!done) { done = true; clearTimeout(hardTimer); resolve({ coords: { latitude: 12.8528299, longitude: 79.7253036 } }); }
+          }, { enableHighAccuracy: false, timeout: 2500, maximumAge: 120000 });
+        }, { enableHighAccuracy: false, timeout: 2500, maximumAge: 60000 });
+      });
+    }
+
+    function parseNumSafe(raw) {
+      if (raw === undefined || raw === null) return NaN;
+      var cleaned = String(raw).replace(/[^\d.]/g, "");
+      return cleaned ? parseFloat(cleaned) : NaN;
+    }
+    function parseAmtSafe(raw) {
+      var n = parseNumSafe(raw);
+      return isNaN(n) || n < 0 ? 0 : Math.round(n * 100) / 100;
+    }
+    function showDriverPopup(textHtml) {
+      document.getElementById('driverPopupText').innerHTML = textHtml;
+      document.getElementById('driverPopupModal').style.display = 'flex';
+    }
+    function closeDriverPopup() { document.getElementById('driverPopupModal').style.display = 'none'; }
+
+    function getExtrasValues() {
+      var permitVal = parseAmtSafe(document.getElementById('permitAmountInput').value);
+      var tollVal = parseAmtSafe(document.getElementById('tollAmountInput').value);
+      var parkingVal = parseAmtSafe(document.getElementById('parkingAmountInput').value);
+      return {
+        permitAmount: permitVal,
+        tollAmount: tollVal,
+        parkingAmount: parkingVal,
+        extrasTotal: Math.round((permitVal + tollVal + parkingVal) * 100) / 100
+      };
+    }
+
+    function computePackageFareJs(vehicleType, tripMode, driverRoadKm, elapsedHours, extrasObj) {
+      var vKey = String(vehicleType || "Sedan").toLowerCase();
+      var tKey = String(tripMode || "Local Trip").toLowerCase();
+      var km = Math.max(0, parseNumSafe(driverRoadKm) || 0);
+      var hrs = Math.max(0, parseNumSafe(elapsedHours) || 0);
+      var extrasTotal = parseAmtSafe((extrasObj || {}).extrasTotal);
+
+      var modelLabel = "Sedan", cat = "sedan";
+      if (vKey.indexOf("tempo") !== -1 || vKey.indexOf("traveller") !== -1 || vKey.indexOf("coach") !== -1 || vKey.indexOf("bus") !== -1) {
+        cat = "tt"; modelLabel = "Tempo Traveller";
+      } else if (vKey.indexOf("mpv") !== -1 || vKey.indexOf("innova") !== -1) {
+        cat = "mpv"; modelLabel = "MPV";
+      } else if (vKey.indexOf("ertiga") !== -1) {
+        cat = "suv"; modelLabel = "Ertiga";
+      } else if (vKey.indexOf("suv") !== -1 || vKey.indexOf("xylo") !== -1) {
+        cat = "suv"; modelLabel = "SUV";
+      }
+
+      var base3Hr = { sedan: 1200, suv: 1500, mpv: 1800, tt: 2200 };
+      var perHrStep = { sedan: 300, suv: 350, mpv: 400, tt: 500 };
+      var extraKmRate = { sedan: 25, suv: 35, mpv: 40, tt: 50 };
+      var outstationRate = { sedan: 14, suv: 18, mpv: 22, tt: 26 };
+      var outstationBata = { sedan: 600, suv: 700, mpv: 800, tt: 900 };
+
+      if (tKey.indexOf("outstation") !== -1) {
+        var days = Math.max(1, Math.ceil((hrs > 0 ? hrs : 1) / 24));
+        var minReqKm = REGULAR_OUTSTATION_KM_PER_DAY * days;
+        var billedKm = Math.max(km, minReqKm);
+        var kmFare = Math.round(billedKm * outstationRate[cat]);
+        var bataFare = Math.round(days * outstationBata[cat]);
+        var outTotal = Math.round(kmFare + bataFare + extrasTotal);
+        return {
+          driverRoadKm: km, billedKm: billedKm, packageHours: Math.max(3, Math.ceil(hrs || 3)),
+          packageFareText: "₹" + kmFare, modelLabel: modelLabel, modelFareText: "₹" + bataFare,
+          extrasTotal: extrasTotal, amount: outTotal, formattedAmount: "₹" + outTotal,
+          desc: "300 KM/day (" + minReqKm + " KM) | Billed: " + billedKm + " KM (₹" + kmFare + ") + Bata: ₹" + bataFare + (extrasTotal > 0 ? (" + Permit/Toll/Parking: ₹" + extrasTotal) : "")
+        };
+      }
+
+      if (km <= 0 && extrasTotal <= 0) {
+        return {
+          driverRoadKm: 0, billedKm: 0, packageHours: 3, packageFareText: "₹0",
+          modelLabel: modelLabel, modelFareText: "₹0", extrasTotal: 0, amount: 0, formattedAmount: "₹0",
+          desc: "Start KM & End KM மற்றும் Permit/Toll/Parking தொகைகளை உள்ளிடவும்"
+        };
+      }
+
+      var effectiveHrs = Math.min(12, Math.max(3, Math.ceil(km / 10), hrs > 0 ? Math.ceil(hrs) : 3));
+      var includedKm = effectiveHrs * 10;
+      var pkgFare = base3Hr[cat] + (Math.max(0, effectiveHrs - 3) * perHrStep[cat]);
+      var extraKmFare = Math.round(Math.max(0, km - includedKm) * extraKmRate[cat]);
+      var totalAmt = Math.round(pkgFare + extraKmFare + extrasTotal);
+      return {
+        driverRoadKm: km, billedKm: km, packageHours: effectiveHrs, packageFareText: "₹" + pkgFare,
+        modelLabel: modelLabel, modelFareText: "₹" + totalAmt, extrasTotal: extrasTotal,
+        amount: totalAmt, formattedAmount: "₹" + totalAmt,
+        desc: effectiveHrs + " மணி நேரம் பேக்கேஜ் (₹" + pkgFare + ") | " + modelLabel + " அமௌன்ட்: ₹" + totalAmt + (extrasTotal > 0 ? (" (Permit/Toll/Parking: +₹" + extrasTotal + ")") : "")
+      };
+    }
+
+    function parseStartTimeMsJs(str) {
+      if (!str) return 0;
+      var m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+      if (m) {
+        var hh = parseInt(m[4], 10);
+        var ap = (m[7] || "").toUpperCase();
+        if (ap === "PM" && hh < 12) hh += 12;
+        if (ap === "AM" && hh === 12) hh = 0;
+        var d = new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), hh, parseInt(m[5], 10), m[6] ? parseInt(m[6], 10) : 0, 0);
+        if (!isNaN(d.getTime())) return d.getTime();
+      }
+      return 0;
+    }
+
+    function getCalculatedDriverRoadKm() {
+      var startVal = parseNumSafe(document.getElementById('odoStartKm').value);
+      var endVal = parseNumSafe(document.getElementById('odoEndKm').value);
+      var directVal = parseNumSafe(document.getElementById('odoDirectKm').value);
+      if (!isNaN(startVal) && !isNaN(endVal) && endVal > startVal) return parseFloat((endVal - startVal).toFixed(2));
+      if (!isNaN(directVal) && directVal > 0) return parseFloat(directVal.toFixed(2));
+      return 0;
+    }
+
+    function recalculateOdometerFare() {
+      var numVal = document.getElementById('bookingIdNum').value;
+      var startRaw = document.getElementById('odoStartKm').value;
+      var endRaw = document.getElementById('odoEndKm').value;
+      var directRaw = document.getElementById('odoDirectKm').value;
+      var tripMode = document.getElementById('tripModeConfirm').value;
+      var permitRaw = document.getElementById('permitAmountInput').value;
+      var tollRaw = document.getElementById('tollAmountInput').value;
+      var parkingRaw = document.getElementById('parkingAmountInput').value;
+
+      if (numVal) {
+        try {
+          if (startRaw) localStorage.setItem("jas_odo_start_" + numVal, startRaw);
+          if (endRaw) localStorage.setItem("jas_odo_end_" + numVal, endRaw);
+          if (directRaw) localStorage.setItem("jas_odo_direct_" + numVal, directRaw);
+          localStorage.setItem("jas_trip_mode_" + numVal, tripMode);
+          localStorage.setItem("jas_permit_" + numVal, permitRaw);
+          localStorage.setItem("jas_toll_" + numVal, tollRaw);
+          localStorage.setItem("jas_parking_" + numVal, parkingRaw);
+        } catch (e) {}
+      }
+
+      var driverRoadKm = getCalculatedDriverRoadKm();
+      var extrasObj = getExtrasValues();
+      var startMs = parseStartTimeMsJs(currentTripStartTimeStr);
+      var elapsedHrs = startMs > 0 ? Math.max(0, (Date.now() - startMs) / 3600000) : 0;
+      var calc = computePackageFareJs(currentVehicleType, tripMode, driverRoadKm, elapsedHrs, extrasObj);
+      document.getElementById('previewTotalKm').innerText = calc.driverRoadKm;
+      document.getElementById('previewFareAmount').innerText = calc.formattedAmount;
+      document.getElementById('previewFareDesc').innerText = calc.desc;
+      return calc;
+    }
+
+    function distanceMetersJs(lat1, lng1, lat2, lng2) {
+      var R = 6371000;
+      var dLat = (lat2 - lat1) * Math.PI / 180;
+      var dLon = (lng2 - lng1) * Math.PI / 180;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getLocalBackupPoints(fullBookingId) {
+      try { var raw = localStorage.getItem("jas_wp_" + fullBookingId); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
+    }
+
+    function updateWpBadge(fullBookingId) {
+      var pill = document.getElementById('wpLivePill');
+      var lbl = document.getElementById('wpCountLabel');
+      if (!pill || !lbl) return;
+      var cnt = getLocalBackupPoints(fullBookingId).length;
+      lbl.innerText = cnt;
+      pill.style.display = isTripStarted && !isTripCompleted ? 'block' : 'none';
+    }
+
+    function saveLocalBackupPoint(fullBookingId, lat, lng) {
+      try {
+        var pts = getLocalBackupPoints(fullBookingId);
+        var nowObj = new Date(), nowTime = nowObj.toTimeString().slice(0, 8), nowMs = nowObj.getTime();
+        if (pts.length > 0) {
+          var last = pts[pts.length - 1];
+          if (distanceMetersJs(parseFloat(last.lat), parseFloat(last.lng), lat, lng) < 12) {
+            if (last.ts && (nowMs - Number(last.ts)) >= 5000) {
+              pts.push({ lat: parseFloat(last.lat), lng: parseFloat(last.lng), t: nowTime, ts: nowMs });
+              if (pts.length > 1500) pts = pts.slice(pts.length - 1500);
+              localStorage.setItem("jas_wp_" + fullBookingId, JSON.stringify(pts));
+              updateWpBadge(fullBookingId);
+              return true;
+            }
+            return false;
+          }
+        }
+        pts.push({ lat: lat, lng: lng, t: nowTime, ts: nowMs });
+        if (pts.length > 1500) pts = pts.slice(pts.length - 1500);
+        localStorage.setItem("jas_wp_" + fullBookingId, JSON.stringify(pts));
+        updateWpBadge(fullBookingId);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function handleIncomingWaypoint(fullBookingId, lat, lng) {
+      if (!isTripStarted || isTripCompleted || !fullBookingId) return;
+      var nLat = parseFloat(lat), nLng = parseFloat(lng);
+      if (isNaN(nLat) || isNaN(nLng) || nLat === 0 || nLng === 0) return;
+      var nowMs = Date.now();
+      if (lastRecordedPoint && distanceMetersJs(lastRecordedPoint.lat, lastRecordedPoint.lng, nLat, nLng) < 12 && (nowMs - lastRecordedPoint.ts) < 5000) return;
+      lastRecordedPoint = { lat: nLat, lng: nLng, ts: nowMs };
+      saveLocalBackupPoint(fullBookingId, nLat, nLng);
+      callDriverBackend("recordTripWaypoint", { bookingId: fullBookingId, lat: nLat, lng: nLng }).catch(function() {});
+    }
+
+    function startWaypointWatcher(fullBookingId) {
+      stopWaypointWatcher();
+      if (!fullBookingId || !navigator.geolocation) return;
+      updateWpBadge(fullBookingId);
+      if (navigator.geolocation.watchPosition) {
+        geoWatchId = navigator.geolocation.watchPosition(function(pos) {
+          handleIncomingWaypoint(fullBookingId, pos.coords.latitude, pos.coords.longitude);
+        }, function() {}, { enableHighAccuracy: false, timeout: 5000, maximumAge: 10000 });
+      }
+      waypointTimer = setInterval(function() {
+        if (!isTripStarted || isTripCompleted) { stopWaypointWatcher(); return; }
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          handleIncomingWaypoint(fullBookingId, pos.coords.latitude, pos.coords.longitude);
+        }, function() {}, { enableHighAccuracy: false, timeout: 4000, maximumAge: 15000 });
+      }, 8000);
+    }
+
+    function stopWaypointWatcher() {
+      if (waypointTimer) { clearInterval(waypointTimer); waypointTimer = null; }
+      if (geoWatchId !== null && navigator.geolocation && navigator.geolocation.clearWatch) {
+        navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null;
+      }
+      var pill = document.getElementById('wpLivePill');
+      if (pill) pill.style.display = 'none';
+    }
+
+    function toggleCustomStateInput() {
+      document.getElementById('driverStateCustom').style.display =
+        document.getElementById('driverStateSelect').value === 'Other' ? 'block' : 'none';
+    }
+    function getSelectedState() {
+      var sel = document.getElementById('driverStateSelect').value;
+      var customVal = document.getElementById('driverStateCustom').value.trim();
+      return sel === 'Other' ? (customVal || 'Tamil Nadu') : (sel || 'Tamil Nadu');
+    }
+    function toggleCustomVehInput() {
+      document.getElementById('driverVehTypeCustom').style.display =
+        document.getElementById('driverVehTypeSelect').value === 'Other' ? 'block' : 'none';
+    }
+    function getSelectedVehType() {
+      var sel = document.getElementById('driverVehTypeSelect').value;
+      var customVal = document.getElementById('driverVehTypeCustom').value.trim();
+      return sel === 'Other' ? customVal : (sel || customVal);
+    }
+    function showDriverIdBadge(drvId) {
+      if (!drvId) return;
+      document.getElementById('assignedDriverId').innerText = drvId;
+      document.getElementById('driverIdBadge').style.display = 'block';
+    }
+
+    function loadSavedDriverDetails() {
+      if (localStorage.getItem('jas_driver_name')) document.getElementById('driverName').value = localStorage.getItem('jas_driver_name');
+      if (localStorage.getItem('jas_driver_mobile')) document.getElementById('driverMobile').value = localStorage.getItem('jas_driver_mobile');
+      if (localStorage.getItem('jas_driver_city')) document.getElementById('driverCity').value = localStorage.getItem('jas_driver_city');
+      if (localStorage.getItem('jas_driver_veh_no')) document.getElementById('driverVehNo').value = localStorage.getItem('jas_driver_veh_no');
+      if (localStorage.getItem('jas_driver_id')) showDriverIdBadge(localStorage.getItem('jas_driver_id'));
+
+      if (typeof serverBookingId !== 'undefined' && serverBookingId && serverBookingId !== "") {
+        var cleanId = serverBookingId.replace('JAS-', '').replace('KAD-', '');
+        switchMode('DUTY');
+        document.getElementById('bookingIdNum').value = cleanId;
+        fetchBookingDetails(cleanId);
+      } else {
+        var activeBookingId = localStorage.getItem('jas_active_trip_id');
+        if (activeBookingId) {
+          switchMode('DUTY');
+          document.getElementById('bookingIdNum').value = activeBookingId;
+          fetchBookingDetails(activeBookingId);
+        }
+      }
+      recalculateOdometerFare();
+    }
+
+    function switchMode(mode) {
+      document.getElementById('availSection').style.display = mode === 'AVAIL' ? 'block' : 'none';
+      document.getElementById('dutySection').style.display = mode === 'AVAIL' ? 'none' : 'block';
+      document.getElementById('tab1').className = mode === 'AVAIL' ? 'tab-btn active' : 'tab-btn';
+      document.getElementById('tab2').className = mode === 'AVAIL' ? 'tab-btn' : 'tab-btn active';
+      if (mode !== 'AVAIL') recalculateOdometerFare();
+    }
+
+    async function sendAvailability() {
+      var name = document.getElementById('driverName').value.trim();
+      var mob = document.getElementById('driverMobile').value.trim();
+      var stateVal = getSelectedState();
+      var cityVal = document.getElementById('driverCity').value.trim();
+      var vehTypeVal = getSelectedVehType();
+      var vehNoVal = document.getElementById('driverVehNo').value.trim().toUpperCase();
+      var statusVal = document.getElementById('driverStatusSelect').value;
+
+      if (!name || !mob) { showDriverPopup("⚠️ பெயர் மற்றும் மொபைல் எண்ணை உள்ளிடவும்!"); return; }
+      localStorage.setItem('jas_driver_name', name);
+      localStorage.setItem('jas_driver_mobile', mob);
+      localStorage.setItem('jas_driver_city', cityVal);
+      localStorage.setItem('jas_driver_veh_no', vehNoVal);
+
+      var msg = document.getElementById('msg');
+      msg.style.color = '#15803d'; msg.innerText = "📍 GPS லொகேஷன் (2-3 வினாடிகள்) எடுக்கப்படுகிறது...";
+      var pos = await capturePositionWithWait();
+
+      callDriverBackend("updateDriverAvailability", {
+        name: name, mobile: mob, state: stateVal, cityLocation: cityVal,
+        vehicleType: vehTypeVal, vehNo: vehNoVal, status: statusVal,
+        lat: pos.coords.latitude, lng: pos.coords.longitude
+      }).then(function(res) {
+        if (res && res.driverId) {
+          localStorage.setItem('jas_driver_id', res.driverId);
+          showDriverIdBadge(res.driverId);
+        }
+        msg.style.color = '#15803d';
+        msg.innerText = "✅ லொகேஷன் அப்டேட் பதிவானது!" + (res && res.driverId ? " (" + res.driverId + ")" : "");
+        showDriverPopup("✅ லொகேஷன் அப்டேட் பதிவானது!" + (res && res.driverId ? "<br><br>🪪 Driver ID: <b>" + res.driverId + "</b>" : ""));
+      }).catch(function(err) {
+        msg.style.color = '#b91c1c';
+        msg.innerText = "❌ பிழை: " + err.message;
+        showDriverPopup("❌ பிழை: " + err.message);
+      });
+    }
+
+    function lockTripUI(driverRoadKm, mapLink, billAmt, pkgHours, pkgFareText, modelLabel, modelFareText, extrasInfo) {
+      isTripCompleted = true;
+      stopWaypointWatcher();
+      var numVal = document.getElementById('bookingIdNum').value;
+      if (numVal) {
+        try {
+          localStorage.removeItem("jas_wp_JAS-" + numVal);
+          localStorage.removeItem("jas_odo_start_" + numVal);
+          localStorage.removeItem("jas_odo_end_" + numVal);
+          localStorage.removeItem("jas_odo_direct_" + numVal);
+          localStorage.removeItem("jas_trip_mode_" + numVal);
+          localStorage.removeItem("jas_permit_" + numVal);
+          localStorage.removeItem("jas_toll_" + numVal);
+          localStorage.removeItem("jas_parking_" + numVal);
+        } catch (e) {}
+      }
+      localStorage.removeItem('jas_active_trip_id');
+      var btn = document.getElementById('tripBtn');
+      btn.style.display = 'none'; btn.disabled = true;
+      document.getElementById('odometerBox').style.display = 'none';
+      document.getElementById('custStatus').innerText = "Completed ✅";
+      document.getElementById('custStatus').style.color = "#15803d";
+
+      document.getElementById('resRoadKm').innerText = driverRoadKm || "0";
+      document.getElementById('resPkgHoursLine').innerText = "⏱️ பேக்கேஜ் / KM கட்டணம்: " + (pkgHours || 3) + "h (" + (pkgFareText || billAmt || "₹0") + ")";
+      document.getElementById('resModelAmtLine').innerText = "🚗 மாடல் (" + (modelLabel || currentVehicleType) + ") Bata: " + (modelFareText || billAmt || "₹0");
+      var extObj = extrasInfo || getExtrasValues();
+      document.getElementById('resExtrasLine').innerText =
+        "🧾 Permit: ₹" + (extObj.permitAmount || 0) + " | Toll: ₹" + (extObj.tollAmount || 0) + " | Parking: ₹" + (extObj.parkingAmount || 0);
+      document.getElementById('resBillAmt').innerText = billAmt || "As Agreed / Tariff";
+      document.getElementById('fullMapBtn').style.display = mapLink ? "block" : "none";
+      if (mapLink) document.getElementById('fullMapBtn').href = mapLink;
+      document.getElementById('completedBox').style.display = 'block';
+    }
+
+    function fetchBookingDetails(numVal) {
+      if (!numVal) return;
+      var fullId = "JAS-" + numVal;
+      var msg = document.getElementById('msg');
+      msg.style.color = '#15803d'; msg.innerText = "🔍 புக்கிங் விவரங்கள் பெறப்படுகிறது...";
+
+      callDriverBackend("getBookingForDriver", fullId).then(function(res) {
+        msg.innerText = "";
+        if (res && res.found) {
+          currentVehicleType = res.vehicleType || "Sedan";
+          currentDriverId = res.driverId || localStorage.getItem('jas_driver_id') || "";
+          currentTripStartTimeStr = res.tripStartTime || "";
+
+          document.getElementById('custName').innerText = res.name;
+          document.getElementById('custMob').innerText = res.mobile;
+          document.getElementById('custDriverId').innerText = currentDriverId || "-";
+          document.getElementById('custVeh').innerText = res.vehicleType;
+          document.getElementById('custVehNo').innerText = res.vehicleNo || "-";
+          document.getElementById('custTripType').innerText = res.tripType || "Local Package";
+          document.getElementById('custPickup').innerText = res.pickup;
+          document.getElementById('custStatus').innerText = res.status;
+          document.getElementById('tripDetailsBox').style.display = 'block';
+
+          if (res.mobile) {
+            var cBtn = document.getElementById('custCallBtn');
+            cBtn.href = "tel:" + String(res.mobile).replace(/[^\d+]/g, "");
+            cBtn.style.display = 'inline-block';
+          }
+          if (res.dropMapLink && String(res.dropMapLink).indexOf("http") === 0) {
+            var dBtn = document.getElementById('dropNavBtn');
+            dBtn.href = res.dropMapLink; dBtn.style.display = 'inline-block';
+          }
+          if (res.roadRouteMapLink && String(res.roadRouteMapLink).indexOf("http") === 0) {
+            var rBtn = document.getElementById('routeNavBtn');
+            rBtn.href = res.roadRouteMapLink; rBtn.style.display = 'inline-block';
+          }
+
+          var savedMode = localStorage.getItem("jas_trip_mode_" + numVal);
+          if (savedMode) document.getElementById('tripModeConfirm').value = savedMode;
+          else if (String(res.tripType || "").toLowerCase().indexOf("outstation") !== -1) document.getElementById('tripModeConfirm').value = "Outstation";
+          else document.getElementById('tripModeConfirm').value = "Local Trip";
+
+          if (localStorage.getItem("jas_odo_start_" + numVal)) document.getElementById('odoStartKm').value = localStorage.getItem("jas_odo_start_" + numVal);
+          else if (res.odoStartKm) document.getElementById('odoStartKm').value = res.odoStartKm;
+          if (localStorage.getItem("jas_odo_end_" + numVal)) document.getElementById('odoEndKm').value = localStorage.getItem("jas_odo_end_" + numVal);
+          else if (res.odoEndKm) document.getElementById('odoEndKm').value = res.odoEndKm;
+          if (localStorage.getItem("jas_odo_direct_" + numVal)) document.getElementById('odoDirectKm').value = localStorage.getItem("jas_odo_direct_" + numVal);
+          else if (res.actualRoadKm && parseNumSafe(res.actualRoadKm) > 0) document.getElementById('odoDirectKm').value = parseNumSafe(res.actualRoadKm);
+          if (localStorage.getItem("jas_permit_" + numVal)) document.getElementById('permitAmountInput').value = localStorage.getItem("jas_permit_" + numVal);
+          else if (res.permitAmount) document.getElementById('permitAmountInput').value = res.permitAmount;
+          if (localStorage.getItem("jas_toll_" + numVal)) document.getElementById('tollAmountInput').value = localStorage.getItem("jas_toll_" + numVal);
+          else if (res.tollAmount) document.getElementById('tollAmountInput').value = res.tollAmount;
+          if (localStorage.getItem("jas_parking_" + numVal)) document.getElementById('parkingAmountInput').value = localStorage.getItem("jas_parking_" + numVal);
+          else if (res.parkingAmount) document.getElementById('parkingAmountInput').value = res.parkingAmount;
+
+          var btn = document.getElementById('tripBtn'), loadedExtras = getExtrasValues();
+          if (res.status.indexOf("Completed") !== -1) {
+            var doneCalc = computePackageFareJs(currentVehicleType, document.getElementById('tripModeConfirm').value, res.actualRoadKm, 0, loadedExtras);
+            lockTripUI(res.actualRoadKm, res.routeMapLink, res.billAmount || doneCalc.formattedAmount, doneCalc.packageHours, doneCalc.packageFareText, doneCalc.modelLabel, doneCalc.modelFareText, loadedExtras);
+          } else if (res.status.indexOf("Started") !== -1) {
+            isTripStarted = true;
+            document.getElementById('odometerBox').style.display = 'block';
+            recalculateOdometerFare();
+            btn.style.display = 'block'; btn.disabled = false;
+            btn.innerText = "🏁 End Trip (Capture End GPS & Bill)"; btn.className = "btn-submit btn-end";
+            localStorage.setItem('jas_active_trip_id', numVal);
+            startWaypointWatcher(fullId);
+          } else {
+            isTripStarted = false;
+            document.getElementById('odometerBox').style.display = 'block';
+            recalculateOdometerFare();
+            btn.style.display = 'block'; btn.disabled = false;
+            btn.innerText = "🚀 Start Trip (Capture Start GPS)"; btn.className = "btn-submit btn-start";
+          }
+        } else {
+          msg.style.color = '#b91c1c';
+          msg.innerText = "❌ புக்கிங் ஐடி (" + fullId + ") கிடைக்கவில்லை.";
+          showDriverPopup("❌ தவறான புக்கிங் ஐடி (" + fullId + ")");
+        }
+      }).catch(function(err) {
+        msg.style.color = '#b91c1c';
+        msg.innerText = "❌ பிழை: " + err.message;
+        showDriverPopup("❌ பிழை: " + err.message);
+      });
+    }
+
+    async function handleTripAction() {
+      if (isTripCompleted || isProcessing) return;
+      var numVal = document.getElementById('bookingIdNum').value;
+      if (!numVal) { showDriverPopup("⚠️ புக்கிங் ஐடி இல்லை!"); return; }
+      var bId = "JAS-" + numVal;
+      var selectedTripMode = document.getElementById('tripModeConfirm').value;
+      var isOutstationMode = String(selectedTripMode || "").toLowerCase().indexOf("outstation") !== -1;
+
+      if (isTripStarted && getCalculatedDriverRoadKm() <= 0 && !isOutstationMode) {
+        showDriverPopup("⚠️ தயவுசெய்து <b>Start KM & End KM</b> (அல்லது <b>Driver Road KM</b>) உள்ளிடவும்!<br><br>அப்போதுதான் பேக்கேஜ் அமௌன்ட் கணக்கிடப்பட்டு பில் பதிவாகும்.");
+        return;
+      }
+
+      var btn = document.getElementById('tripBtn');
+      isProcessing = true; btn.disabled = true;
+      var msg = document.getElementById('msg');
+      msg.style.color = '#15803d'; msg.innerText = "⏳ ஜிபிஎஸ் லொகேஷன் (2-3 வினாடிகள்) எடுக்கப்படுகிறது...";
+      var pos = await capturePositionWithWait();
+      var latVal = pos.coords.latitude, lngVal = pos.coords.longitude;
+
+      if (!isTripStarted) {
+        msg.innerText = "⏳ ஷீட்டில் Start GPS அப்டேட் ஆகிறது...";
+        callDriverBackend("processDriverAction", {
+          bookingId: bId, actionType: "START",
+          driverId: currentDriverId || localStorage.getItem('jas_driver_id') || "",
+          lat: latVal, lng: lngVal
+        }).then(function(res) {
+          isProcessing = false; btn.disabled = false;
+          if (res && res.result === "locked") {
+            lockTripUI(res.actualRoadKm, res.routeMapLink, res.billAmount || "", 3, res.billAmount || "", currentVehicleType, res.billAmount || "", getExtrasValues());
+            msg.innerText = ""; showDriverPopup(res.message); return;
+          }
+          if (res && (res.result === "already_started" || res.result === "success")) {
+            isTripStarted = true;
+            if (res.vehicleType) { currentVehicleType = res.vehicleType; document.getElementById('custVeh').innerText = res.vehicleType; }
+            if (res.driverId) { currentDriverId = res.driverId; document.getElementById('custDriverId').innerText = res.driverId; }
+            var startNowMs = Date.now(), startNowTimeStr = new Date(startNowMs).toTimeString().slice(0, 8);
+            currentTripStartTimeStr = res.tripStartTime || "";
+            document.getElementById('odometerBox').style.display = 'block';
+            recalculateOdometerFare();
+            localStorage.setItem('jas_active_trip_id', numVal);
+            if (res.result === "success") {
+              lastRecordedPoint = { lat: latVal, lng: lngVal, ts: startNowMs };
+              try { localStorage.setItem("jas_wp_" + bId, JSON.stringify([{ lat: latVal, lng: lngVal, t: startNowTimeStr, ts: startNowMs }])); } catch (e) {}
+            }
+            btn.innerText = "🏁 End Trip (Capture End GPS & Bill)"; btn.className = "btn-submit btn-end";
+            document.getElementById('custStatus').innerText = "Trip Started 🚀";
+            startWaypointWatcher(bId);
+            msg.style.color = '#15803d'; msg.innerText = res.result === "success" ? "🚀 Start GPS லொகேஷன் ஷீட்டில் பதிவானது!" : "";
+            showDriverPopup(res.result === "already_started" ? res.message : ("🚀 Start Trip தொடங்கியது!<br>Start GPS லொகேஷன் ஷீட்டில் பதிவானது." + (res.tripStartTime ? "<br>🕒 Start Time: <b>" + res.tripStartTime + "</b>" : "")));
+            return;
+          }
+          if (res && res.result === "error") { msg.innerText = ""; showDriverPopup(res.message); }
+        }).catch(function(err) {
+          isProcessing = false; btn.disabled = false;
+          msg.style.color = '#b91c1c'; msg.innerText = "❌ பிழை: " + err.message; showDriverPopup("❌ பிழை: " + err.message);
+        });
+      } else {
+        msg.innerText = "⏳ பில் அமௌன்ட் கணக்கிடப்பட்டு (2-3 வினாடிகள்) ஷீட்டில் பதிவாகிறது...";
+        await sleepMs(2200);
+        var backupPts = getLocalBackupPoints(bId);
+        var finalCalc = recalculateOdometerFare();
+        var extrasObj = getExtrasValues();
+        var rawStartOdo = document.getElementById('odoStartKm').value.trim();
+        var rawEndOdo = document.getElementById('odoEndKm').value.trim();
+
+        callDriverBackend("processDriverAction", {
+          bookingId: bId, actionType: "END",
+          driverId: currentDriverId || localStorage.getItem('jas_driver_id') || "",
+          lat: latVal, lng: lngVal,
+          odoStartKm: rawStartOdo, odoEndKm: rawEndOdo,
+          km: finalCalc.driverRoadKm, driverRoadKm: finalCalc.driverRoadKm,
+          tripType: selectedTripMode,
+          permitAmount: extrasObj.permitAmount, tollAmount: extrasObj.tollAmount,
+          parkingAmount: extrasObj.parkingAmount, billAmount: finalCalc.formattedAmount,
+          waypoints: backupPts
+        }).then(function(res) {
+          isProcessing = false;
+          if (res && res.result === "locked") {
+            lockTripUI(res.actualRoadKm, res.routeMapLink, res.billAmount || finalCalc.formattedAmount, finalCalc.packageHours, finalCalc.packageFareText, finalCalc.modelLabel, finalCalc.modelFareText, extrasObj);
+            msg.innerText = ""; showDriverPopup(res.message); return;
+          }
+          if (res && res.result === "error") { btn.disabled = false; msg.innerText = ""; showDriverPopup(res.message); return; }
+          if (res && res.result === "success") {
+            if (res.vehicleType) { currentVehicleType = res.vehicleType; document.getElementById('custVeh').innerText = res.vehicleType; }
+            if (res.driverId) { currentDriverId = res.driverId; document.getElementById('custDriverId').innerText = res.driverId; }
+            var shownKm = res.actualRoadKm || finalCalc.driverRoadKm;
+            var shownBill = res.billAmount || finalCalc.formattedAmount;
+            var shownPkgHrs = res.packageHours || finalCalc.packageHours;
+            var shownPkgFare = res.packageFare || finalCalc.packageFareText;
+            var shownModelLbl = res.modelLabel || finalCalc.modelLabel;
+            var shownModelFare = res.modelFare || finalCalc.modelFareText;
+            lockTripUI(shownKm, res.routeMapLink, shownBill, shownPkgHrs, shownPkgFare, shownModelLbl, shownModelFare, extrasObj);
+            msg.style.color = '#15803d'; msg.innerText = "✅ End GPS, Permit/Toll/Parking, Bill & Route Map ஷீட்டில் பதிவானது!";
+            showDriverPopup(
+              "<div class='popup-row-item'>✅ <b>பயணம் வெற்றிகரமாக முடிந்தது!</b></div>" +
+              (rawStartOdo ? "<div class='popup-row-item'>🟢 <b>Start KM (AE):</b> " + rawStartOdo + " KM</div>" : "") +
+              (rawEndOdo ? "<div class='popup-row-item'>🔴 <b>End KM (AF):</b> " + rawEndOdo + " KM</div>" : "") +
+              "<div class='popup-row-item'>🛣️ <b>Driver Road KM (T):</b> <span style='color:#14532d;'>" + shownKm + " KM</span></div>" +
+              "<div class='popup-row-item'>⏱️ <b>பேக்கேஜ் / KM கட்டணம்:</b> " + shownPkgHrs + "h (" + shownPkgFare + ")</div>" +
+              "<div class='popup-row-item'>🚗 <b>வாகன மாடல் (" + shownModelLbl + ") Bata:</b> <span style='color:#14532d;'>" + shownModelFare + "</span></div>" +
+              "<div class='popup-row-item'>🏛️ <b>State Permit (AN):</b> ₹" + extrasObj.permitAmount + "</div>" +
+              "<div class='popup-row-item'>🛣️ <b>Toll (AO):</b> ₹" + extrasObj.tollAmount + "</div>" +
+              "<div class='popup-row-item'>🅿️ <b>Extra Parking (AP):</b> ₹" + extrasObj.parkingAmount + "</div>" +
+              "<div class='popup-row-item'>💰 <b>Bill Amount (AJ):</b> <span style='color:#15803d; font-size:15px;'>" + shownBill + "</span></div>" +
+              (res.emailStatus ? "<div class='popup-row-item'>✉️ <b>Email PDF (AL):</b> " + res.emailStatus + "</div>" : "") +
+              "<div class='popup-row-item'>📲 <b>WhatsApp (AK / AM):</b> Admin Sheet-இல் தயாராக உள்ளது.</div>"
+            );
+          }
+        }).catch(function(err) {
+          isProcessing = false; btn.disabled = false;
+          msg.style.color = '#b91c1c'; msg.innerText = "❌ பிழை: " + err.message; showDriverPopup("❌ பிழை: " + err.message);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
